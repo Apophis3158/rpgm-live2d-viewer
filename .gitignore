@@ -1,0 +1,23 @@
+# Local user config & history
+config.yaml
+config.json
+port.txt
+*.bak
+
+# Runtime logs
+server.log
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Third-party / proprietary Live2D runtime blobs (keep vendor/README.md)
+vendor/*.js
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

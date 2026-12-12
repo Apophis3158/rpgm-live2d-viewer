@@ -1,0 +1,11 @@
+# RPGM Live2D Viewer configuration (auto-updated by the viewer).
+#   port       Preferred port. Increments automatically if occupied.
+#   root       Active RPG Maker MZ/MV game folder (or standalone Live2D folder).
+#   roots      Cached folder list (first entry is loaded by default).
+#   assetDirs  Non-standard asset subpaths discovered or chosen per game folder.
+#   prefs      Persisted Web UI preferences (language, volume, opacity, etc.).
+port: 8899
+root: ~
+roots: []
+assetDirs: {}
+prefs: {}
