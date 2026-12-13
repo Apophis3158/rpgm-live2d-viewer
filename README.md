@@ -5,7 +5,7 @@ A lightweight, zero-dependency local web viewer for inspecting **Live2D Cubism 4
 ## Features
 
 - **Zero Python dependencies**: Standard-library Python 3.8+ HTTP server with a single-file web UI.
-- **RPG Maker MZ/MV integration**: Reuses the game's built-in `js/` Live2D runtime, auto-discovers non-standard asset paths (persisted in `config.yaml` `assetDirs`), and recovers motion-linked playable SE/BGM/BGS and scene pictures from `data/*.json` event commands.
+- **RPG Maker MZ/MV integration**: Reuses the game's built-in `js/` Live2D runtime, auto-discovers non-standard asset paths (persisted in `config.yaml` `assetDirs`), and recovers motion-linked playable SE/BGS sound effects and scene pictures from `data/*.json` event commands.
 - **Multi-model & expression browser**: Scans up to 4 directory levels for all `*.model3.json` files, groups models automatically, and exposes all motion groups and `.exp3.json` expressions.
 - **High-refresh physics throttle**: Optional toggle to step Cubism physics at the animation's native FPS with smooth linear interpolation on high-Hz monitors.
 - **English / Chinese UI**: Defaults to English with an optional Chinese translation toggle in Settings.

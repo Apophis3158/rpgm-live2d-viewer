@@ -942,13 +942,13 @@ def motion_meta(root, model_rel):
 #
 # The game never stores "this motion goes with this audio" anywhere: it is implied
 # by the event command stream. Live2DInterfaceMZ's `motion` plugin command is
-# followed (or preceded) by PlaySE / PlayBGM / PlayBGS, and the scene's pictures
+# followed (or preceded) by PlaySE / PlayBGS sound effects, and the scene's pictures
 # are put up before it. So we replay every event page and read those neighbours.
 
 MEDIA_CACHE = {}
 MOTION_NAME_RE = re.compile(r'^m_?(\d+)$')
-# RPG Maker event codes: 241 Play BGM, 245 Play BGS, 250 Play SE (242/246 are Fadeout BGM/BGS)
-AUDIO_KIND = {250: 'se', 241: 'bgm', 245: 'bgs'}
+# RPG Maker event codes: 245 Play BGS, 250 Play SE (246 Fadeout BGS)
+AUDIO_KIND = {250: 'se', 245: 'bgs'}
 PLAYABLE_AUDIO_EXTS = ('.ogg', '.m4a', '.mp3', '.wav', '.webm')
 SKIP_CONTINUATION_CODES = (401, 405, 655, 657)
 
@@ -960,9 +960,9 @@ def norm_motion_name(name):
 
 
 def _audio_index(root):
-    """Index only browser-playable audio files, ignoring encrypted formats (.rpgmvo, .ogg_, etc.)."""
+    """Index only browser-playable SE/BGS audio files, ignoring encrypted formats (.rpgmvo, .ogg_, etc.)."""
     idx = {}
-    for kind in ('se', 'bgm', 'bgs', 'me'):
+    for kind in ('se', 'bgs'):
         d = os.path.join(root, 'audio', kind)
         if not os.path.isdir(d):
             continue
@@ -1142,26 +1142,11 @@ def build_media(root):
 
     for cl in _iter_event_lists(root):
         visible = []          # [[pictureNumber, name], ...] in container order
-        cur_bgm = None
-        saved_bgm = None
         cur_bgs = None
         for i, c in enumerate(cl):
             code = c.get('code')
             p = c.get('parameters') or []
 
-            if code == 241:                          # Play BGM
-                cur_bgm = _audio_sig(c)
-                continue
-            if code == 242:                          # Fadeout BGM
-                cur_bgm = None
-                continue
-            if code == 243:                          # Save BGM
-                saved_bgm = cur_bgm
-                continue
-            if code == 244:                          # Resume BGM
-                if saved_bgm is not None:
-                    cur_bgm = saved_bgm
-                continue
             if code == 245:                          # Play BGS
                 cur_bgs = _audio_sig(c)
                 continue
@@ -1204,14 +1189,13 @@ def build_media(root):
             if not folder or not motion_key:
                 continue
             key = (folder, motion_key)
-            rec = found.setdefault(key, {'se': {}, 'bgm': {}, 'bgs': {},
-                                         'bg': {}, 'fg': {}})
+            rec = found.setdefault(key, {'se': {}, 'bgs': {}, 'bg': {}, 'fg': {}})
 
             for idx, item in enumerate(visible):
                 slot = 'bg' if idx < prio else 'fg'
                 rec[slot][item[1]] = rec[slot].get(item[1], 0) + 1
 
-            local_loop = {'bgm': False, 'bgs': False}
+            local_bgs = False
             for step in (-1, 1):                     # audio just around the motion
                 j = i + step
                 taken = 0
@@ -1228,14 +1212,12 @@ def build_media(root):
                         sig = _audio_sig(c2)
                         if sig:
                             rec[kind][sig] = rec[kind].get(sig, 0) + 1
-                            if kind in local_loop:
-                                local_loop[kind] = True
+                            if kind == 'bgs':
+                                local_bgs = True
                     j += step
                     taken += 1
 
-            if not local_loop['bgm'] and cur_bgm:
-                rec['bgm'][cur_bgm] = rec['bgm'].get(cur_bgm, 0) + 1
-            if not local_loop['bgs'] and cur_bgs:
+            if not local_bgs and cur_bgs:
                 rec['bgs'][cur_bgs] = rec['bgs'].get(cur_bgs, 0) + 1
 
     def pick_audio(rec, kind):
@@ -1262,7 +1244,6 @@ def build_media(root):
     for (folder, motion), rec in found.items():
         entry = {
             'se': pick_audio(rec, 'se'),
-            'bgm': pick_audio(rec, 'bgm'),
             'bgs': pick_audio(rec, 'bgs'),
             'bg': pick_pic(rec, 'bg'),
             'fg': pick_pic(rec, 'fg'),

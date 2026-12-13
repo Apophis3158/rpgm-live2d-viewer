@@ -397,11 +397,11 @@
       <div class="row">
         <span class="lb" data-i18n="mediaLabel">Linked Media</span>
         <div class="grow"></div>
-        <button class="switch" id="mediaSw" data-i18n-title="mediaTip" title="Play event-linked SE/BGM and scene pictures with motions"></button>
+        <button class="switch" id="mediaSw" data-i18n-title="mediaTip" title="Play event-linked SFX (SE/BGS) and scene pictures with motions"></button>
       </div>
       <div class="row">
         <span class="lb" data-i18n="volLabel">Volume</span>
-        <input type="range" id="vol" min="0" max="100" step="1" value="50" data-i18n-title="volTip" title="Volume for linked audio">
+        <input type="range" id="vol" min="0" max="100" step="1" value="50" data-i18n-title="volTip" title="Volume for linked sound effects">
         <span class="num" id="volNum">50%</span>
       </div>
       <div class="row">
@@ -698,10 +698,10 @@
       noBg: 'No backgrounds',
       secMedia: 'Media & Folder',
       mediaLabel: 'Linked Media',
-      mediaTip: 'Play event-linked SE/BGM and scene pictures with motions',
-      mediaTipOn: 'Linked media ON: plays game SE/BGM & scene pictures',
+      mediaTip: 'Play event-linked SFX (SE/BGS) and scene pictures with motions',
+      mediaTipOn: 'Linked media ON: plays game SFX (SE/BGS) & scene pictures',
       volLabel: 'Volume',
-      volTip: 'Volume for linked audio',
+      volTip: 'Volume for linked sound effects',
       folderLabel: 'Game Folder',
       changeBtn: 'Change…',
       quitBtn: 'Stop Server',
@@ -815,7 +815,7 @@
       mediaTip: '播放动作时带上游戏里的音效与场景图',
       mediaTipOn: '联动已开：动作会带上音效与场景图',
       volLabel: '音量',
-      volTip: '音效与背景音乐的音量',
+      volTip: '关联音效的音量',
       folderLabel: '游戏目录',
       changeBtn: '换一个…',
       quitBtn: '退出服务',
@@ -1203,7 +1203,7 @@
     paused = true;
     pauseAt = performance.now();
     pausedAudio = [];
-    ['se', 'bgm', 'bgs'].forEach(function (k) {
+    ['se', 'bgs'].forEach(function (k) {
       var a = audioEls[k];
       if (a && !a.paused) {
         a.pause();
@@ -1419,7 +1419,6 @@
       if (md) {
         var tags = [];
         if (md.se) tags.push('SE ' + md.se.name);
-        if (md.bgm) tags.push('BGM ' + md.bgm.name);
         if (md.bgs) tags.push('BGS ' + md.bgs.name);
         if (md.bg) tags.push(t('bgTag'));
         if (md.fg) tags.push(t('fgTag'));
@@ -1509,7 +1508,7 @@
   }
 
   // Pause a looping track when the new motion wants a different one (or none).
-  // The same file is left running, so a scene that keeps its BGM does not stutter.
+  // The same file is left running, so a scene that keeps its BGS does not stutter.
   function retireKind(kind, info) {
     var a = audioEls[kind];
     if (!a) return;
@@ -1521,13 +1520,11 @@
     }
   }
 
-  function clearMedia(keepBgm) {
+  function clearMedia() {
     setPicLayer(el.bgPic, null);
     setPicLayer(el.fgPic, null);
-    if (!keepBgm) {
-      pausedAudio = [];
-      ['se', 'bgm', 'bgs'].forEach(function (k) { if (audioEls[k]) audioEls[k].pause(); });
-    }
+    pausedAudio = [];
+    ['se', 'bgs'].forEach(function (k) { if (audioEls[k]) audioEls[k].pause(); });
   }
 
   function applyMedia(i) {
@@ -1535,18 +1532,16 @@
     var mm = mediaFor(i);
     // A different motion means a different scene: drop whatever the last one left
     // playing before starting this one.
-    retireKind('bgm', mm && mm.bgm);
     retireKind('bgs', mm && mm.bgs);
-    if (!mm) { clearMedia(false); return; }
+    if (!mm) { clearMedia(); return; }
     setPicLayer(el.bgPic, mm.bg);
     setPicLayer(el.fgPic, mm.fg);
     playAudioKind('se', mm.se, false);
-    playAudioKind('bgm', mm.bgm, true);
     playAudioKind('bgs', mm.bgs, true);
   }
 
   function applyVolume() {
-    ['se', 'bgm', 'bgs'].forEach(function (k) {
+    ['se', 'bgs'].forEach(function (k) {
       var a = audioEls[k];
       if (!a) return;
       var base = a.dataset.vol == null ? 1 : parseFloat(a.dataset.vol);
