@@ -777,7 +777,7 @@
       unknownErr: 'Unknown error',
       missingRuntime: 'Missing Live2D runtime files',
       rendererNotReady: 'Renderer not ready',
-      connectFailed: 'Cannot connect to local server: <code>{err}</code><br>Please launch via start.bat.',
+      connectFailed: 'Cannot connect to local server: <code>{err}</code><br>Please run <code>python server.py</code>.',
       scriptErr: 'Script error:',
       promiseErr: 'Promise rejection:'
     },
@@ -891,7 +891,7 @@
       unknownErr: '未知错误',
       missingRuntime: '缺少 Live2D 运行时文件',
       rendererNotReady: '渲染库未就绪',
-      connectFailed: '无法连接本地服务：<code>{err}</code><br>请用 start.bat 启动。',
+      connectFailed: '无法连接本地服务：<code>{err}</code><br>请运行 <code>python server.py</code> 启动服务。',
       scriptErr: '脚本异常：',
       promiseErr: 'Promise 异常：'
     }
@@ -2268,16 +2268,6 @@
                      get media() { return motionMedia; }, get aud() { return audioEls; },
                      get on() { return mediaOn; } };
   }
-
-  setInterval(function () {
-    fetch('/__api/ping', { cache: 'no-store' }).catch(function () {});
-  }, 5000);
-
-  function goodbye() {
-    try { navigator.sendBeacon('/__api/goodbye'); } catch (e) {}
-  }
-  window.addEventListener('pagehide', goodbye);
-  window.addEventListener('beforeunload', goodbye);
 
   boot();
 })();

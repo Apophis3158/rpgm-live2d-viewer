@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-RPGM Live2D Viewer - standalone local server for RPG Maker MZ Live2D assets.
+RPGM Live2D Viewer - standalone local server for RPG Maker MZ/MV Live2D assets.
 
 - Serves the viewer UI plus the selected game folder under /game/.
-- Scans <game>/assets (or standalone folders) for Cubism *.model3.json models
+- Scans <game>/assets (or auto-discovered/standalone folders) for Cubism *.model3.json models
   and <game>/img/{titles1,titles2,pictures} for 16:9 background images.
-- Parses RPG Maker MZ event commands to link motions with scene pictures & audio.
-- Opens the browser automatically and exits on page close or idle timeout.
+- Parses RPG Maker MZ/MV event commands to link motions with scene pictures & audio.
+- Opens the browser automatically and runs until stopped via Ctrl+C or the UI Stop button.
 
 Usage:  python server.py
 """
@@ -51,8 +51,6 @@ if sys.stderr is None:
         pass
 
 BASE_PORT = 8899
-IDLE_LIMIT = float(os.environ.get('L2D_IDLE', '90'))   # no request for this long -> exit
-GOODBYE_GRACE = 5.0          # seconds to wait after page close before exit
 
 STATE = {
     'root': None,
@@ -60,12 +58,22 @@ STATE = {
     'asset_dirs': {},
     'prefs': {},
     'port': BASE_PORT,
-    'started': time.time(),
-    'last_ping': time.time(),
-    'goodbye_at': 0.0,
 }
 LOCK = threading.Lock()
 HTTPD = None
+
+
+def console(msg):
+    """Print status to stdout safely across console encodings and pythonw."""
+    if sys.stdout is None:
+        return
+    try:
+        print(msg, flush=True)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, 'encoding', None) or 'utf-8'
+        print(str(msg).encode(enc, 'replace').decode(enc, 'replace'), flush=True)
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------- utilities
@@ -1449,7 +1457,6 @@ class Handler(BaseHTTPRequestHandler):
         if not self._check_local_request(is_api=path.startswith('/__api/')):
             return
         with LOCK:
-            STATE['last_ping'] = time.time()
             cur_root = STATE['root']
 
         if path in ('/', '/index.html', '/viewer.html'):
@@ -1504,8 +1511,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get('Content-Length') or 0)
         raw = self.rfile.read(length) if length else b''
-        with LOCK:
-            STATE['last_ping'] = time.time()
 
         if parsed.path == '/__api/remove':
             try:
@@ -1534,11 +1539,6 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 payload = {}
             return self._apply_asset_dir(payload.get('path', ''))
-
-        if parsed.path == '/__api/goodbye':
-            with LOCK:
-                STATE['goodbye_at'] = time.time()
-            return self._send(200, {'ok': True})
 
         if parsed.path == '/__api/shutdown':
             self._send(200, {'ok': True})
@@ -1641,33 +1641,6 @@ class Handler(BaseHTTPRequestHandler):
 
 # ---------------------------------------------------------------- lifecycle
 
-def watchdog():
-    while True:
-        time.sleep(1.0)
-        try:
-            _watch_step()
-        except Exception:
-            import traceback
-            log('watchdog error: ' + traceback.format_exc().replace(chr(10), ' | '))
-
-
-def _watch_step():
-    now = time.time()
-    with LOCK:
-        good = STATE['goodbye_at']
-        last = STATE['last_ping']
-        idle = now - last
-    # L2D_IDLE=0 means "the terminal owns the lifetime" (foreground start.bat /
-    # start.ps1): neither closing the page nor sitting idle may kill the server.
-    if IDLE_LIMIT <= 0:
-        return
-    if good and now - good > GOODBYE_GRACE and last < good + 0.5:
-        log('page closed -> exit')
-        return shutdown()
-    if idle > IDLE_LIMIT:
-        log('idle %.0fs -> exit' % idle)
-        return shutdown()
-
 
 def shutdown():
     global HTTPD
@@ -1720,6 +1693,7 @@ def main():
         if already_running(candidate):
             url = 'http://127.0.0.1:%d/' % candidate
             log('already running on %d, opening browser' % candidate)
+            console('Already running at %s' % url)
             if not os.environ.get('L2D_NO_BROWSER'):
                 webbrowser.open(url)
             return
@@ -1734,6 +1708,7 @@ def main():
 
     if HTTPD is None:
         log('no free port')
+        console('[x] No free port found in range %d..%d.' % (BASE_PORT, BASE_PORT + 19))
         return
 
     STATE['port'] = port
@@ -1741,7 +1716,12 @@ def main():
 
     url = 'http://127.0.0.1:%d/' % port
     log('serving %s  root=%s' % (url, STATE['root']))
-    threading.Thread(target=watchdog, daemon=True).start()
+    console('==========================================')
+    console('  RPGM Live2D Viewer')
+    console('  Serving : %s' % url)
+    console('  Root    : %s' % (STATE['root'] or '(none)'))
+    console('  Press Ctrl+C to stop')
+    console('==========================================')
     if not os.environ.get('L2D_NO_BROWSER'):
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
 
@@ -1755,6 +1735,7 @@ def main():
         except Exception:
             pass
         log('server stopped')
+        console('\nServer stopped.')
 
 
 if __name__ == '__main__':

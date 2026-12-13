@@ -17,13 +17,13 @@ A lightweight, zero-dependency local web viewer for inspecting **Live2D Cubism 4
 
 ## Quick Start
 
-### Windows
-Double-click `start.bat` (or run `pwsh -File start.ps1`). The browser opens automatically at `http://127.0.0.1:8899/`.
-
-### macOS / Linux
 ```bash
-L2D_IDLE=0 python3 server.py
+python server.py
 ```
+
+On macOS/Linux you may need `python3 server.py`. The browser opens automatically at `http://127.0.0.1:8899/`, and the server runs until you press `Ctrl+C` or click **Stop Server** in the UI.
+
+> On Windows, an optional `start.bat` / `start.ps1` wrapper is included if you prefer double-clicking or locating a Python installation outside `PATH`.
 
 Click **Change…** under **Game Folder** in the left settings drawer to browse and load an RPG Maker MZ/MV game directory (or see [vendor/README.md](vendor/README.md) for standalone Live2D folders).
 
